@@ -4,31 +4,30 @@ import { Sidebar } from '../components/Sidebar';
 import type { Language } from '../types';
 
 interface DashboardLayoutProps {
-  station: string;
   operatorName: string;
   lang: Language;
+  pendingCount: number;
   onLangChange: (lang: Language) => void;
   onLogout: () => void;
 }
 
 export function DashboardLayout({
-  station,
   operatorName,
   lang,
+  pendingCount,
   onLangChange,
   onLogout,
 }: DashboardLayoutProps) {
   return (
-    <div className="app-shell">
-      <Sidebar />
-      <div className="main-col">
-        <Navbar
-          station={station}
-          operatorName={operatorName}
-          lang={lang}
-          onLangChange={onLangChange}
-          onLogout={onLogout}
-        />
+    <div className="portal-frame">
+      <Navbar
+        operatorName={operatorName}
+        lang={lang}
+        onLangChange={onLangChange}
+        onLogout={onLogout}
+      />
+      <div className="app-shell">
+        <Sidebar lang={lang} pendingCount={pendingCount} />
         <main className="page-content">
           <Outlet />
         </main>
