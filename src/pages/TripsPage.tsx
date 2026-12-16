@@ -1,24 +1,26 @@
 import { useMemo, useState } from 'react';
+import { CapabilityCheckModal } from '../components/CapabilityCheckModal';
 import { SearchIcon } from '../components/Icons';
+import { RejectDepartureModal } from '../components/RejectDepartureModal';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { Language, TripRecord } from '../types';
 
 interface TripsPageProps {
   trips: TripRecord[];
+  operatorName: string;
   lang: Language;
-  onApprove: (tripId: string, passed: boolean, reason?: string) => void;
+  onApprove: (tripId: string, passed: boolean, reason?: string, approvalCode?: string) => void;
 }
 
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'FLAGGED' | 'DEPARTED';
 
-export function TripsPage({ trips, lang, onApprove }: TripsPageProps) {
+export function TripsPage({ trips, operatorName, lang, onApprove }: TripsPageProps) {
   const t = TRANSLATIONS[lang];
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [routeFilter, setRouteFilter] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [activeTrip, setActiveTrip] = useState<TripRecord | null>(null);
-  const [capabilityPassed, setCapabilityPassed] = useState(true);
-  const [reason, setReason] = useState('');
+  const [aprTrip, setAprTrip] = useState<TripRecord | null>(null);
+  const [rejectState, setRejectState] = useState<{ trip: TripRecord; failedItems: string[] } | null>(null);
 
   const routes = useMemo(() => Array.from(new Set(trips.map((tr) => tr.route))), [trips]);
 
@@ -48,14 +50,6 @@ export function TripsPage({ trips, lang, onApprove }: TripsPageProps) {
       return true;
     });
   }, [trips, statusFilter, routeFilter, search]);
-
-  const handleConfirm = () => {
-    if (!activeTrip) return;
-    onApprove(activeTrip.id, capabilityPassed, reason);
-    setActiveTrip(null);
-    setReason('');
-    setCapabilityPassed(true);
-  };
 
   return (
     <div>
@@ -181,22 +175,19 @@ export function TripsPage({ trips, lang, onApprove }: TripsPageProps) {
                       </td>
                       <td>
                         {isPending ? (
-                          <button type="button" className="btn btn-primary btn-sm" onClick={() => setActiveTrip(trip)}>
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => setAprTrip(trip)}>
                             {t.trips.runApr}
                           </button>
                         ) : isFlagged ? (
                           <button
                             type="button"
                             className="btn btn-outline btn-sm"
-                            onClick={() => {
-                              setCapabilityPassed(false);
-                              setActiveTrip(trip);
-                            }}
+                            onClick={() => setRejectState({ trip, failedItems: ['Brakes'] })}
                           >
                             {t.trips.inspectIssue}
                           </button>
                         ) : (
-                          <button type="button" className="btn btn-outline btn-sm" onClick={() => setActiveTrip(trip)}>
+                          <button type="button" className="btn btn-outline btn-sm" onClick={() => setAprTrip(trip)}>
                             {t.trips.viewSlip}
                           </button>
                         )}
@@ -210,53 +201,33 @@ export function TripsPage({ trips, lang, onApprove }: TripsPageProps) {
         </div>
       </div>
 
-      {activeTrip && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="apr-quick-title">
-          <div className="modal-card modal-md">
-            <div className="modal-header">
-              <h2 id="apr-quick-title" className="modal-title">Capability Check — {activeTrip.route}</h2>
-              <button type="button" className="modal-close" onClick={() => setActiveTrip(null)} aria-label="Close">
-                ×
-              </button>
-            </div>
-            <div className="modal-body">
-              <p className="page-subtitle" style={{ marginBottom: 14 }}>
-                Plate <span className="mono">{activeTrip.plateNo}</span> &bull; Driver {activeTrip.driverName}
-              </p>
-              <div className="form-group">
-                <label htmlFor="cap-select">Inspection Result</label>
-                <select
-                  id="cap-select"
-                  value={capabilityPassed ? 'pass' : 'fail'}
-                  onChange={(e) => setCapabilityPassed(e.target.value === 'pass')}
-                >
-                  <option value="pass">Passed — Approve &amp; Issue APR Code</option>
-                  <option value="fail">Failed — Reject Departure</option>
-                </select>
-              </div>
-              {!capabilityPassed && (
-                <div className="form-group">
-                  <label htmlFor="reject-reason">Rejection Reason</label>
-                  <textarea
-                    id="reject-reason"
-                    rows={3}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder="Expired driving license / worn rear tires"
-                  />
-                </div>
-              )}
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn btn-outline" onClick={() => setActiveTrip(null)}>
-                Cancel
-              </button>
-              <button type="button" className="btn btn-primary" onClick={handleConfirm}>
-                {capabilityPassed ? 'Approve Departure' : 'Reject Departure'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {aprTrip && (
+        <CapabilityCheckModal
+          trip={aprTrip}
+          operatorName={operatorName}
+          onClose={() => setAprTrip(null)}
+          onApprove={(tripId, code) => {
+            onApprove(tripId, true, undefined, code);
+            setAprTrip(null);
+          }}
+          onOpenReject={(failedItems) => {
+            const target = aprTrip;
+            setAprTrip(null);
+            setRejectState({ trip: target, failedItems });
+          }}
+        />
+      )}
+
+      {rejectState && (
+        <RejectDepartureModal
+          trip={rejectState.trip}
+          failedItems={rejectState.failedItems}
+          onClose={() => setRejectState(null)}
+          onConfirmReject={(tripId, reason) => {
+            onApprove(tripId, false, reason);
+            setRejectState(null);
+          }}
+        />
       )}
     </div>
   );
