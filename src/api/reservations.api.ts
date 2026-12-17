@@ -1,14 +1,62 @@
 import type { WalkInSeat } from '../types';
 
-export function getSeatsForTrip(capacity: number, bookedCount: number): WalkInSeat[] {
-  return Array.from({ length: Math.min(capacity, 24) }, (_, idx) => {
-    const seatNo = idx + 1;
-    if (seatNo <= Math.max(1, Math.floor(bookedCount / 2))) {
-      return { seatNo, status: 'Occupied', passengerName: `Passenger #${seatNo}` };
+const COLUMNS: ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
+
+export function formatCountdown(totalSeconds: number): string {
+  const safe = Math.max(0, totalSeconds);
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export function getSeatsForTrip(capacity: number, _bookedCount: number): WalkInSeat[] {
+  const rows = Math.min(Math.max(Math.ceil(capacity / 4), 5), 6);
+  const seats: WalkInSeat[] = [];
+
+  for (let row = 1; row <= rows; row++) {
+    for (let colIdx = 0; colIdx < COLUMNS.length; colIdx++) {
+      const column = COLUMNS[colIdx];
+      const seatNo = (row - 1) * 4 + colIdx + 1;
+      const label = `${String(row).padStart(2, '0')}${column}`;
+
+      if (label === '02B') {
+        seats.push({
+          seatNo,
+          label,
+          row,
+          column,
+          status: 'Locked',
+          lockSecondsRemaining: 582,
+        });
+      } else if (label === '04C') {
+        seats.push({
+          seatNo,
+          label,
+          row,
+          column,
+          status: 'Locked',
+          lockSecondsRemaining: 435,
+        });
+      } else if (['01A', '01B', '01C', '01D', '02A', '02C', '04A', '04B', '05C', '05D'].includes(label)) {
+        seats.push({
+          seatNo,
+          label,
+          row,
+          column,
+          status: 'Occupied',
+          passengerName: `Passenger ${label}`,
+        });
+      } else {
+        seats.push({
+          seatNo,
+          label,
+          row,
+          column,
+          status: 'Free',
+        });
+      }
     }
-    if (seatNo === Math.floor(bookedCount / 2) + 1) {
-      return { seatNo, status: 'Locked' };
-    }
-    return { seatNo, status: 'Free' };
-  });
+  }
+
+  return seats;
 }
