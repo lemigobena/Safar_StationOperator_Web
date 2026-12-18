@@ -1,14 +1,50 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { formatCountdown, getSeatsForTrip } from '../api/reservations.api';
 import { SteeringIcon, TicketIcon } from '../components/Icons';
+import { TicketReceiptView } from '../components/TicketReceiptView';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { Language, TripRecord } from '../types';
+import type { IssuedTicket, Language, TripRecord } from '../types';
 
 interface TicketingPageProps {
   trips: TripRecord[];
   lang: Language;
   onBookWalkIn: (tripId: string, seatCount: number, passengerName: string) => void;
 }
+
+const SEED_RECENT: IssuedTicket[] = [
+  {
+    ticketNo: 'TKT-2026-8840',
+    approvalCode: 'APR-2026-0419',
+    tripId: 'TRP-2026-081',
+    origin: 'Addis Ababa',
+    destination: 'Hawassa',
+    terminalBay: 'Bay 04',
+    departureTime: '14:30',
+    passengerName: 'Abel Tesfaye',
+    passengerPhone: '+251911002233',
+    seats: ['02C'],
+    plateNo: 'AA-3-48210',
+    totalEtb: 650,
+    qrCode: 'SFR-8840-HWA',
+    issuedAt: '14:04',
+  },
+  {
+    ticketNo: 'TKT-2026-8839',
+    approvalCode: 'APR-2026-0418',
+    tripId: 'TRP-2026-082',
+    origin: 'Addis Ababa',
+    destination: 'Bahir Dar',
+    terminalBay: 'Bay 02',
+    departureTime: '15:00',
+    passengerName: 'Hanna Bekele',
+    passengerPhone: '+251922114455',
+    seats: ['01D'],
+    plateNo: 'AA-3-71904',
+    totalEtb: 950,
+    qrCode: 'SFR-8839-BJR',
+    issuedAt: '13:52',
+  },
+];
 
 export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps) {
   const t = TRANSLATIONS[lang];
@@ -22,7 +58,8 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
   const [passengerName, setPassengerName] = useState('Mekdes Alemu');
   const [phone, setPhone] = useState('+251911842310');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [lastBookingCode, setLastBookingCode] = useState<string | null>(null);
+  const [issuedTicket, setIssuedTicket] = useState<IssuedTicket | null>(null);
+  const [recentTickets, setRecentTickets] = useState<IssuedTicket[]>(SEED_RECENT);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -60,10 +97,41 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!selectedTrip || selectedSeats.length === 0) return;
+
+    const seq = 8841 + (recentTickets.length - SEED_RECENT.length);
+    const destCode = selectedTrip.destination.slice(0, 3).toUpperCase();
+    const ticket: IssuedTicket = {
+      ticketNo: `TKT-2026-${seq}`,
+      approvalCode: selectedTrip.approvalCode ?? 'APR-2026-0419',
+      tripId: selectedTrip.id,
+      origin: selectedTrip.origin,
+      destination: selectedTrip.destination,
+      terminalBay: selectedTrip.bay,
+      departureTime: selectedTrip.plannedDeparture,
+      passengerName: passengerName.trim(),
+      passengerPhone: phone.trim(),
+      seats: [...selectedSeats],
+      plateNo: selectedTrip.plateNo,
+      totalEtb: totalDue,
+      qrCode: `SFR-${seq}-${destCode}`,
+      issuedAt: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    };
+
     onBookWalkIn(selectedTrip.id, selectedSeats.length, passengerName);
-    setLastBookingCode(`TKT-2026-${Math.floor(8840 + Math.random() * 100)}`);
+    setRecentTickets((prev) => [ticket, ...prev]);
+    setIssuedTicket(ticket);
     setSelectedSeats([]);
   };
+
+  if (issuedTicket) {
+    return (
+      <TicketReceiptView
+        ticket={issuedTicket}
+        recentTickets={recentTickets.slice(0, 4)}
+        onBack={() => setIssuedTicket(null)}
+      />
+    );
+  }
 
   return (
     <div>
@@ -73,14 +141,6 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
           <p className="page-subtitle">{t.ticketing.subtitle}</p>
         </div>
       </div>
-
-      {lastBookingCode && (
-        <div className="settled-banner" role="status">
-          <span>
-            Ticket Issued: <strong className="mono">{lastBookingCode}</strong> ({t.ticketing.walkInCash})
-          </span>
-        </div>
-      )}
 
       <div className="ticketing-grid">
         <section className="card">
