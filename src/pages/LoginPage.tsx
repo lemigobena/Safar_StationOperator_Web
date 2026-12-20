@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { loginOperator, loginOperatorApi } from '../api/auth.api';
+import { ApiError, type StoredOperatorUser } from '../api/client';
 import { BusIcon } from '../components/Icons';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { Language } from '../types';
@@ -6,20 +8,36 @@ import type { Language } from '../types';
 interface LoginPageProps {
   lang: Language;
   onLangChange: (lang: Language) => void;
-  onLogin: (email: string) => void;
+  onLogin: (user: StoredOperatorUser) => void;
 }
 
 const LANGS: Language[] = ['EN', 'AM', 'AO'];
 
 export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
   const t = TRANSLATIONS[lang];
-  const [identifier, setIdentifier] = useState('+251911248092');
+  const [identifier, setIdentifier] = useState('abebe.op@safar.gov.et');
   const [password, setPassword] = useState('safar-dispatch-2026');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    onLogin(identifier);
+    setSubmitting(true);
+    setError(null);
+    try {
+      const user = await loginOperatorApi(identifier, password);
+      onLogin(user);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 0) {
+        // Offline / backend not running — allow demo preview
+        onLogin(loginOperator(identifier));
+      } else {
+        setError(err instanceof Error ? err.message : 'Sign-in failed');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -78,6 +96,12 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
             <h1>{t.login.heading}</h1>
             <p className="login-form-subtitle">{t.login.subtitle}</p>
 
+            {error && (
+              <div className="alert-blocked" role="alert" style={{ padding: '9px 12px' }}>
+                <span>{error}</span>
+              </div>
+            )}
+
             <div className="form-group">
               <label htmlFor="op-identifier">{t.login.emailLabel}</label>
               <input
@@ -86,7 +110,7 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="+251911248092 or operator@safar.app"
+                placeholder="+251911248092 or abebe.op@safar.gov.et"
               />
             </div>
 
@@ -116,9 +140,10 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
             <button
               type="submit"
               className="btn btn-primary"
+              disabled={submitting}
               style={{ width: '100%', padding: '11px 16px', marginTop: 6 }}
             >
-              → {t.login.signIn}
+              {submitting ? 'Signing in…' : `→ ${t.login.signIn}`}
             </button>
 
             <div className="login-form-footer">

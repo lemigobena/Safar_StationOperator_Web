@@ -1,4 +1,5 @@
 import type { TripRecord } from '../types';
+import { apiFetch } from './client';
 
 export const INITIAL_TRIPS: TripRecord[] = [
   {
@@ -118,24 +119,59 @@ export const INITIAL_TRIPS: TripRecord[] = [
     settledAt: '13:18 EAT',
     settledBy: 'Abebe T.',
   },
-  {
-    id: 'TRP-2026-086',
-    route: 'Addis–Bahir Dar',
-    origin: 'Addis Ababa',
-    destination: 'Bahir Dar',
-    bay: 'Bay 01',
-    driverName: 'Mulugeta Haile',
-    driverNid: 'FAN-50923187',
-    plateNo: 'AA-3-64129',
-    licenseNo: 'ET-DL-774128',
-    licenseExpiry: 'Nov 2027',
-    licenseValid: true,
-    plannedDeparture: '16:00',
-    capacity: 45,
-    bookedSeats: 29,
-    appBookings: 19,
-    walkInBookings: 10,
-    fareEtb: 950,
-    status: 'Pending',
-  },
 ];
+
+export interface DashboardApiResponse {
+  stationId: string;
+  stationName: string;
+  shift: string;
+  kpis: {
+    departuresToday: number;
+    pendingApprovals: number;
+    approvedCount: number;
+    flaggedCount: number;
+    todayRevenueEtb: number;
+    totalBookedSeats: number;
+  };
+  queue: TripRecord[];
+}
+
+export interface ApprovalApiResponse {
+  id: string;
+  tripId: string;
+  approvalCode: string;
+  capabilityPassed: boolean;
+  decision: 'Approved' | 'Rejected';
+  reason?: string;
+  decidedAt: string;
+}
+
+export async function fetchDashboardApi(): Promise<DashboardApiResponse> {
+  return apiFetch<DashboardApiResponse>('/api/station-operators/dashboard');
+}
+
+export async function fetchTripsApi(params: {
+  corridor?: string;
+  plate?: string;
+  status?: string;
+  search?: string;
+} = {}): Promise<{ items: TripRecord[]; total: number }> {
+  const qs = new URLSearchParams();
+  if (params.corridor) qs.set('corridor', params.corridor);
+  if (params.plate) qs.set('plate', params.plate);
+  if (params.status) qs.set('status', params.status);
+  if (params.search) qs.set('search', params.search);
+  const query = qs.toString();
+  return apiFetch<{ items: TripRecord[]; total: number }>(`/api/trips${query ? `?${query}` : ''}`);
+}
+
+export async function decideApprovalApi(payload: {
+  tripId: string;
+  capabilityPassed: boolean;
+  reason?: string;
+}): Promise<ApprovalApiResponse> {
+  return apiFetch<ApprovalApiResponse>('/api/approvals', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
