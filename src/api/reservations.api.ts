@@ -1,4 +1,5 @@
 import type { WalkInSeat } from '../types';
+import { apiFetch } from './client';
 
 const COLUMNS: ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
 
@@ -59,4 +60,52 @@ export function getSeatsForTrip(capacity: number, _bookedCount: number): WalkInS
   }
 
   return seats;
+}
+
+export interface ApiReservation {
+  id: string;
+  tripId: string;
+  seatNo: number;
+  seatLabel: string;
+  walkInName: string;
+  walkInPhone: string;
+  bookingCode: string;
+  status: 'Locked' | 'Confirmed' | 'Cancelled' | 'Expired';
+  lockedUntil: string | null;
+}
+
+export interface CheckoutApiResponse {
+  ticketNo: string;
+  approvalCode: string | null;
+  totalAmountEtb: number;
+  method: string;
+  reservations: ApiReservation[];
+}
+
+export async function fetchTripReservationsApi(
+  tripId: string
+): Promise<{ items: ApiReservation[]; total: number }> {
+  return apiFetch<{ items: ApiReservation[]; total: number }>(`/api/reservations/trip/${tripId}`);
+}
+
+export async function holdSeatsApi(payload: {
+  tripId: string;
+  seats: string[];
+  walkInName: string;
+  walkInPhone: string;
+}): Promise<{ lockedUntil: string; reservations: ApiReservation[] }> {
+  return apiFetch('/api/reservations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function checkoutReservationsApi(payload: {
+  reservationIds: string[];
+  method?: 'OperatorCash' | 'MobileMoney';
+}): Promise<CheckoutApiResponse> {
+  return apiFetch<CheckoutApiResponse>('/api/reservations/checkout', {
+    method: 'POST',
+    body: JSON.stringify({ method: 'OperatorCash', ...payload }),
+  });
 }

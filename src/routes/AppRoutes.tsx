@@ -1,8 +1,18 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { loginOperator } from '../api/auth.api';
-import { INITIAL_DRIVERS } from '../api/drivers.api';
-import { INITIAL_TRIPS } from '../api/trips.api';
+import { loginOperator, logoutOperator } from '../api/auth.api';
+import {
+  getAuthToken,
+  getStoredUser,
+  type StoredOperatorUser,
+} from '../api/client';
+import { fetchDriversApi, INITIAL_DRIVERS, registerDriverApi } from '../api/drivers.api';
+import { createSettlementApi } from '../api/settlements.api';
+import {
+  decideApprovalApi,
+  fetchDashboardApi,
+  INITIAL_TRIPS,
+} from '../api/trips.api';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { DashboardPage } from '../pages/DashboardPage';
@@ -14,10 +24,61 @@ import { TripsPage } from '../pages/TripsPage';
 import type { DriverProfile, DriverStatus, Language, TripRecord } from '../types';
 
 export function AppRoutes() {
-  const [user, setUser] = useState<ReturnType<typeof loginOperator> | null>(() => loginOperator(''));
+  const [user, setUser] = useState<StoredOperatorUser | null>(
+    () => getStoredUser() ?? loginOperator('')
+  );
   const [lang, setLang] = useState<Language>('EN');
   const [trips, setTrips] = useState<TripRecord[]>(INITIAL_TRIPS);
   const [drivers, setDrivers] = useState<DriverProfile[]>(INITIAL_DRIVERS);
+
+  const hydrateFromApi = useCallback(async () => {
+    if (!getAuthToken()) return;
+    try {
+      const [dashboard, driverList] = await Promise.all([
+        fetchDashboardApi(),
+        fetchDriversApi(),
+      ]);
+      if (dashboard.queue.length > 0) {
+        setTrips(dashboard.queue);
+      }
+      if (driverList.items.length > 0) {
+        setDrivers(
+          driverList.items.map((d) => ({
+            ...d,
+            settlementDueEtb: d.settlementDueEtb ?? 0,
+          }))
+        );
+      }
+    } catch {
+      // Keep local seed data when API server is offline
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    let cancelled = false;
+    Promise.all([fetchDashboardApi(), fetchDriversApi()])
+      .then(([dashboard, driverList]) => {
+        if (cancelled) return;
+        if (dashboard.queue.length > 0) {
+          setTrips(dashboard.queue);
+        }
+        if (driverList.items.length > 0) {
+          setDrivers(
+            driverList.items.map((d) => ({
+              ...d,
+              settlementDueEtb: d.settlementDueEtb ?? 0,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Keep local seed data when API server is offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const pendingAprCount = trips.filter(
     (tr) => tr.status === 'Pending' || tr.status === 'Announced'
@@ -29,6 +90,32 @@ export function AppRoutes() {
     reason?: string,
     approvalCode?: string
   ) => {
+    if (getAuthToken()) {
+      void decideApprovalApi({
+        tripId,
+        capabilityPassed: passed,
+        ...(reason ? { reason } : {}),
+      })
+        .then((res) => {
+          setTrips((prev) =>
+            prev.map((tr) =>
+              tr.id === tripId
+                ? {
+                    ...tr,
+                    status: res.decision === 'Approved' ? 'Approved' : 'Flagged',
+                    approvalCode: res.decision === 'Approved' ? res.approvalCode : undefined,
+                    holdCode: res.decision === 'Rejected' ? res.approvalCode : undefined,
+                    rejectionReason: res.reason,
+                  }
+                : tr
+            )
+          );
+        })
+        .catch(() => {
+          // optimistic fallback below handles offline state
+        });
+    }
+
     setTrips((prev) =>
       prev.map((tr) =>
         tr.id === tripId
@@ -62,7 +149,31 @@ export function AppRoutes() {
   };
 
   const handleRegisterDriver = (driver: Omit<DriverProfile, 'id' | 'settlementDueEtb'>) => {
-    setDrivers((prev) => [{ ...driver, id: `drv-${Date.now()}`, settlementDueEtb: 0 }, ...prev]);
+    const tempId = `drv-${Date.now()}`;
+    setDrivers((prev) => [{ ...driver, id: tempId, settlementDueEtb: 0 }, ...prev]);
+
+    if (getAuthToken()) {
+      void registerDriverApi({
+        name: driver.name,
+        phone: driver.phone,
+        nationalId: driver.nationalId,
+        licenseNo: driver.licenseNo,
+        licenseExpiry: driver.licenseExpiry,
+        routePermitExpiry: driver.routePermitExpiry,
+        plateNo: driver.plateNo,
+        seatCapacity: driver.seatCapacity,
+      })
+        .then((created) => {
+          setDrivers((prev) =>
+            prev.map((d) =>
+              d.id === tempId ? { ...created, settlementDueEtb: 0 } : d
+            )
+          );
+        })
+        .catch(() => {
+          // keep local entry if offline
+        });
+    }
   };
 
   const handleUpdateDriverStatus = (driverId: string, status: DriverStatus) => {
@@ -84,6 +195,37 @@ export function AppRoutes() {
           : tr
       )
     );
+
+    if (getAuthToken()) {
+      void createSettlementApi({ tripId })
+        .then((settlement) => {
+          setTrips((prev) =>
+            prev.map((tr) =>
+              tr.id === tripId
+                ? {
+                    ...tr,
+                    settlementStatus: 'Settled',
+                    settlementVoucher: settlement.voucherNo,
+                    settledAt: settlement.settledAt,
+                  }
+                : tr
+            )
+          );
+        })
+        .catch(() => {
+          // keep optimistic settled state if offline
+        });
+    }
+  };
+
+  const handleLogin = (loggedInUser: StoredOperatorUser) => {
+    setUser(loggedInUser);
+    void hydrateFromApi();
+  };
+
+  const handleLogout = () => {
+    logoutOperator();
+    setUser(null);
   };
 
   return (
@@ -95,11 +237,7 @@ export function AppRoutes() {
             user ? (
               <Navigate to="/" replace />
             ) : (
-              <LoginPage
-                lang={lang}
-                onLangChange={setLang}
-                onLogin={(email) => setUser(loginOperator(email))}
-              />
+              <LoginPage lang={lang} onLangChange={setLang} onLogin={handleLogin} />
             )
           }
         />
@@ -112,7 +250,7 @@ export function AppRoutes() {
                 lang={lang}
                 pendingCount={pendingAprCount}
                 onLangChange={setLang}
-                onLogout={() => setUser(null)}
+                onLogout={handleLogout}
               />
             </ProtectedRoute>
           }
