@@ -1,9 +1,12 @@
+import { useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { Language } from '../types';
 import { BusIcon } from './Icons';
 
 interface NavbarProps {
   operatorName: string;
+  operatorEmail: string;
+  stationName: string;
   lang: Language;
   onLangChange: (lang: Language) => void;
   onLogout: () => void;
@@ -20,8 +23,34 @@ function getInitials(name: string) {
     .join('');
 }
 
-export function Navbar({ operatorName, lang, onLangChange, onLogout }: NavbarProps) {
+export function Navbar({
+  operatorName,
+  operatorEmail,
+  stationName,
+  lang,
+  onLangChange,
+  onLogout,
+}: NavbarProps) {
   const t = TRANSLATIONS[lang];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, []);
 
   return (
     <header className="topbar">
@@ -47,13 +76,43 @@ export function Navbar({ operatorName, lang, onLangChange, onLogout }: NavbarPro
           ))}
         </div>
 
-        <button type="button" className="user-chip" onClick={onLogout} title={t.signOut}>
-          <span className="user-avatar">{getInitials(operatorName || 'AT')}</span>
-          <span className="user-meta">
-            <span className="user-name">{operatorName || 'Abebe Tadesse'}</span>
-            <span className="user-role">{t.roleLabel}</span>
-          </span>
-        </button>
+        <div className="user-menu-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className="user-chip"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+          >
+            <span className="user-avatar">{getInitials(operatorName || 'SO')}</span>
+            <span className="user-meta">
+              <span className="user-name">{operatorName || 'Operator'}</span>
+              <span className="user-role">{t.roleLabel}</span>
+            </span>
+          </button>
+
+          {menuOpen && (
+            <div className="user-dropdown" role="menu">
+              <div className="user-dropdown-head">
+                <strong style={{ fontSize: '0.86rem' }}>{operatorName}</strong>
+                <span style={{ fontSize: '0.76rem', color: '#526071' }}>{stationName}</span>
+                {operatorEmail && <span className="user-dropdown-email">{operatorEmail}</span>}
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                className="btn btn-outline btn-sm"
+                style={{ width: '100%', justifyContent: 'center' }}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onLogout();
+                }}
+              >
+                {t.signOut}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

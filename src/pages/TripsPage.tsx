@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CapabilityCheckModal } from '../components/CapabilityCheckModal';
 import { SearchIcon } from '../components/Icons';
 import { RejectDepartureModal } from '../components/RejectDepartureModal';
@@ -10,17 +11,38 @@ interface TripsPageProps {
   operatorName: string;
   lang: Language;
   onApprove: (tripId: string, passed: boolean, reason?: string, approvalCode?: string) => void;
+  onMarkDeparted: (tripId: string) => void;
 }
 
 type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'FLAGGED' | 'DEPARTED';
 
-export function TripsPage({ trips, operatorName, lang, onApprove }: TripsPageProps) {
+export function TripsPage({
+  trips,
+  operatorName,
+  lang,
+  onApprove,
+  onMarkDeparted,
+}: TripsPageProps) {
   const t = TRANSLATIONS[lang];
+  const [searchParams] = useSearchParams();
+  const initialTripParam = searchParams.get('trip');
+  const initialMatch = initialTripParam
+    ? trips.find((tr) => tr.id === initialTripParam) ?? null
+    : null;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [routeFilter, setRouteFilter] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [aprTrip, setAprTrip] = useState<TripRecord | null>(null);
-  const [rejectState, setRejectState] = useState<{ trip: TripRecord; failedItems: string[] } | null>(null);
+  const [aprTrip, setAprTrip] = useState<TripRecord | null>(
+    initialMatch && initialMatch.status !== 'Flagged' && initialMatch.status !== 'Rejected'
+      ? initialMatch
+      : null
+  );
+  const [rejectState, setRejectState] = useState<{ trip: TripRecord; failedItems: string[] } | null>(
+    initialMatch && (initialMatch.status === 'Flagged' || initialMatch.status === 'Rejected')
+      ? { trip: initialMatch, failedItems: ['Inspection Hold'] }
+      : null
+  );
+  const [toast, setToast] = useState<string | null>(null);
 
   const routes = useMemo(() => Array.from(new Set(trips.map((tr) => tr.route))), [trips]);
 
@@ -60,6 +82,20 @@ export function TripsPage({ trips, operatorName, lang, onApprove }: TripsPagePro
         </div>
         <div className="shift-pill mono">QUEUE: {counts.pending} PENDING APR</div>
       </div>
+
+      {toast && (
+        <div className="settled-banner" role="status">
+          <span>{toast}</span>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            style={{ background: '#fff' }}
+            onClick={() => setToast(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="filter-bar">
         <div className="pill-tabs" role="tablist" aria-label="Filter trips by status">
@@ -116,7 +152,7 @@ export function TripsPage({ trips, operatorName, lang, onApprove }: TripsPagePro
       <div className="table-card">
         <div className="table-card-header">
           <h2 className="table-card-title">{t.trips.queueTitle}</h2>
-          <span className="table-card-count">
+          <span className="table-card-count tabular">
             Showing {filteredTrips.length} of {trips.length} scheduled trips
           </span>
         </div>
@@ -208,6 +244,12 @@ export function TripsPage({ trips, operatorName, lang, onApprove }: TripsPagePro
           onClose={() => setAprTrip(null)}
           onApprove={(tripId, code) => {
             onApprove(tripId, true, undefined, code);
+            setToast(`Approved ${aprTrip.route} (${aprTrip.plateNo}) — code ${code}.`);
+            setAprTrip(null);
+          }}
+          onMarkDeparted={(tripId) => {
+            onMarkDeparted(tripId);
+            setToast(`Marked ${aprTrip.route} (${aprTrip.plateNo}) as Departed.`);
             setAprTrip(null);
           }}
           onOpenReject={(failedItems) => {
@@ -225,6 +267,7 @@ export function TripsPage({ trips, operatorName, lang, onApprove }: TripsPagePro
           onClose={() => setRejectState(null)}
           onConfirmReject={(tripId, reason) => {
             onApprove(tripId, false, reason);
+            setToast(`Rejected ${rejectState.trip.route} (${rejectState.trip.plateNo}) — flagged for review.`);
             setRejectState(null);
           }}
         />

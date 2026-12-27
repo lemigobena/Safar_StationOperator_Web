@@ -83,7 +83,7 @@ export function TicketReceiptView({ ticket, recentTickets, onBack }: TicketRecei
               <div className="meta-value mono">{ticket.passengerPhone}</div>
             </div>
             <div className="boarding-info-box">
-              <div className="meta-label">Assigned Seats (2+2 Coach)</div>
+              <div className="meta-label">Assigned Seats</div>
               <div className="meta-value mono" style={{ color: '#0f5c53' }}>
                 {ticket.seats.join(', ')}
               </div>
@@ -160,29 +160,35 @@ export function TicketReceiptView({ ticket, recentTickets, onBack }: TicketRecei
             <h2 style={{ fontSize: '0.94rem', fontWeight: 800, marginBottom: 10 }}>
               Recent Counter Tickets
             </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {recentTickets.map((item) => (
-                <div
-                  key={item.ticketNo}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingBottom: 10,
-                    borderBottom: '1px solid #eef2f6',
-                    fontSize: '0.8rem',
-                  }}
-                >
-                  <div>
-                    <div className="mono" style={{ fontWeight: 700 }}>{item.ticketNo}</div>
-                    <div className="cell-sub">
-                      Seat {item.seats.join(', ')} &bull; {item.origin.split(' ')[0]}–{item.destination}
+            {recentTickets.length === 0 ? (
+              <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                No tickets issued yet in this shift.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {recentTickets.map((item) => (
+                  <div
+                    key={item.ticketNo}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingBottom: 10,
+                      borderBottom: '1px solid #eef2f6',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <div>
+                      <div className="mono" style={{ fontWeight: 700 }}>{item.ticketNo}</div>
+                      <div className="cell-sub">
+                        Seat {item.seats.join(', ')} &bull; {item.origin.split(' ')[0]}–{item.destination}
+                      </div>
                     </div>
+                    <strong className="tabular">{item.totalEtb.toLocaleString()} ETB</strong>
                   </div>
-                  <strong className="tabular">{item.totalEtb.toLocaleString()} ETB</strong>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </div>

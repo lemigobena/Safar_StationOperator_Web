@@ -19,14 +19,14 @@ export function DriverCheckInPage({
   onUpdateDriverStatus,
 }: DriverCheckInPageProps) {
   const t = TRANSLATIONS[lang];
-  const [nationalId, setNationalId] = useState('FAN-8492014');
-  const [phone, setPhone] = useState('+2519');
+  const [nationalId, setNationalId] = useState('');
+  const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
-  const [licenseNo, setLicenseNo] = useState('ET-DL-492018');
-  const [licenseExpiry, setLicenseExpiry] = useState('2027-08-30');
-  const [plateNo, setPlateNo] = useState('AA-3-48210');
+  const [licenseNo, setLicenseNo] = useState('');
+  const [licenseExpiry, setLicenseExpiry] = useState('');
+  const [plateNo, setPlateNo] = useState('');
   const [seatCapacity, setSeatCapacity] = useState(45);
-  const [routePermitExpiry, setRoutePermitExpiry] = useState('2027-04-15');
+  const [routePermitExpiry, setRoutePermitExpiry] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [selectedDriver, setSelectedDriver] = useState<DriverProfile | null>(null);
@@ -56,9 +56,15 @@ export function DriverCheckInPage({
       seatCapacity,
       status: 'Active',
     });
-    setNotice(`Registered ${name.trim()} (${nationalId.trim()}) at Mercato Registry.`);
+    setNotice(`Registered ${name.trim()} (${nationalId.trim()}) successfully.`);
+    setNationalId('');
+    setPhone('');
     setName('');
-    setPhone('+2519');
+    setLicenseNo('');
+    setLicenseExpiry('');
+    setPlateNo('');
+    setSeatCapacity(45);
+    setRoutePermitExpiry('');
   };
 
   return (
@@ -68,7 +74,7 @@ export function DriverCheckInPage({
           <h1 className="page-title">{t.drivers.title}</h1>
           <p className="page-subtitle">{t.drivers.subtitle}</p>
         </div>
-        <div className="shift-pill mono">MERCATO REGISTRY &bull; {Math.max(42, drivers.length)} VERIFIED</div>
+        <div className="shift-pill mono">REGISTRY &bull; {drivers.length} DRIVERS</div>
       </div>
 
       {notice && (
@@ -95,11 +101,23 @@ export function DriverCheckInPage({
           <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="d-nid">National ID / FAN</label>
-              <input id="d-nid" required value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
+              <input
+                id="d-nid"
+                required
+                placeholder="FAN-XXXXXXX"
+                value={nationalId}
+                onChange={(e) => setNationalId(e.target.value)}
+              />
             </div>
             <div className="form-group">
               <label htmlFor="d-phone">Phone</label>
-              <input id="d-phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <input
+                id="d-phone"
+                required
+                placeholder="+2519..."
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
             </div>
           </div>
 
@@ -108,7 +126,7 @@ export function DriverCheckInPage({
             <input
               id="d-name"
               required
-              placeholder="e.g., Dawit Kebede"
+              placeholder="Enter driver full name"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -117,7 +135,13 @@ export function DriverCheckInPage({
           <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="d-lic">Driving License No.</label>
-              <input id="d-lic" required value={licenseNo} onChange={(e) => setLicenseNo(e.target.value)} />
+              <input
+                id="d-lic"
+                required
+                placeholder="ET-DL-XXXXXX"
+                value={licenseNo}
+                onChange={(e) => setLicenseNo(e.target.value)}
+              />
             </div>
             <div className="form-group">
               <label htmlFor="d-lic-exp">License Expiry Date</label>
@@ -134,7 +158,13 @@ export function DriverCheckInPage({
           <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="d-plate">Vehicle Plate</label>
-              <input id="d-plate" required value={plateNo} onChange={(e) => setPlateNo(e.target.value)} />
+              <input
+                id="d-plate"
+                required
+                placeholder="AA-3-XXXXX"
+                value={plateNo}
+                onChange={(e) => setPlateNo(e.target.value)}
+              />
             </div>
             <div className="form-group">
               <label htmlFor="d-cap">Seat Capacity (4–65)</label>
@@ -172,8 +202,8 @@ export function DriverCheckInPage({
         <section className="table-card">
           <div className="table-card-header">
             <h2 className="table-card-title">{t.drivers.tableTitle}</h2>
-            <span className="table-card-count">
-              Showing {filteredDrivers.length} of {Math.max(42, drivers.length)}
+            <span className="table-card-count tabular">
+              Showing {filteredDrivers.length} of {drivers.length}
             </span>
           </div>
 
@@ -216,60 +246,68 @@ export function DriverCheckInPage({
                 </tr>
               </thead>
               <tbody>
-                {filteredDrivers.map((d) => {
-                  const badgeCls =
-                    d.status === 'Active'
-                      ? 'badge-active'
-                      : d.status === 'Suspended'
-                        ? 'badge-suspended'
-                        : 'badge-expired';
-                  return (
-                    <tr key={d.id}>
-                      <td>
-                        <div className="cell-primary">{d.name}</div>
-                        <div className="cell-sub mono">{d.nationalId}</div>
-                      </td>
-                      <td>
-                        <div className="mono" style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                          {d.licenseNo}
-                        </div>
-                        <div
-                          className="cell-sub mono"
-                          style={{ color: d.status === 'License Expired' ? '#b91c1c' : undefined }}
-                        >
-                          Exp: {d.licenseExpiry}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="mono" style={{ fontWeight: 600 }}>
-                          {d.plateNo}
-                        </div>
-                        <div className="cell-sub">{d.seatCapacity} seats</div>
-                      </td>
-                      <td>
-                        <span className={`badge ${badgeCls}`}>{d.status}</span>
-                      </td>
-                      <td>
-                        {d.status === 'License Expired' ? (
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            onClick={() => {
-                              onUpdateDriverStatus(d.id, 'Active');
-                              setNotice(`Updated permit for ${d.name} — status set to Active.`);
-                            }}
+                {filteredDrivers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', color: '#64748b', padding: '28px 18px' }}>
+                      No drivers match the current search or filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDrivers.map((d) => {
+                    const badgeCls =
+                      d.status === 'Active'
+                        ? 'badge-active'
+                        : d.status === 'Suspended'
+                          ? 'badge-suspended'
+                          : 'badge-expired';
+                    return (
+                      <tr key={d.id}>
+                        <td>
+                          <div className="cell-primary">{d.name}</div>
+                          <div className="cell-sub mono">{d.nationalId}</div>
+                        </td>
+                        <td>
+                          <div className="mono" style={{ fontSize: '0.78rem', fontWeight: 600 }}>
+                            {d.licenseNo}
+                          </div>
+                          <div
+                            className="cell-sub mono"
+                            style={{ color: d.status === 'License Expired' ? '#b91c1c' : undefined }}
                           >
-                            Update Permit
-                          </button>
-                        ) : (
-                          <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedDriver(d)}>
-                            View
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                            Exp: {d.licenseExpiry}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="mono" style={{ fontWeight: 600 }}>
+                            {d.plateNo}
+                          </div>
+                          <div className="cell-sub">{d.seatCapacity} seats</div>
+                        </td>
+                        <td>
+                          <span className={`badge ${badgeCls}`}>{d.status}</span>
+                        </td>
+                        <td>
+                          {d.status === 'License Expired' ? (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => {
+                                onUpdateDriverStatus(d.id, 'Active');
+                                setNotice(`Updated permit for ${d.name} — status set to Active.`);
+                              }}
+                            >
+                              Update Permit
+                            </button>
+                          ) : (
+                            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedDriver(d)}>
+                              View
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>

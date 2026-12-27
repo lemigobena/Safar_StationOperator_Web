@@ -7,6 +7,7 @@ interface CapabilityCheckModalProps {
   operatorName: string;
   onClose: () => void;
   onApprove: (tripId: string, approvalCode: string) => void;
+  onMarkDeparted?: (tripId: string) => void;
   onOpenReject: (failedItems: string[]) => void;
 }
 
@@ -15,7 +16,7 @@ const CHECK_ITEMS = [
   { id: 'brakes', label: 'Brakes — Air pressure & handbrake hold', passText: 'Pass' },
   { id: 'lights', label: 'Lights — Headlamps, brake & hazard indicators', passText: 'Pass' },
   { id: 'safety', label: 'Safety Kit — Fire extinguisher & first-aid box', passText: 'Pass' },
-  { id: 'capacity', label: 'Capacity 4–65 — Confirmed 45-seat 2+2 coach', passText: '45 Seats' },
+  { id: 'capacity', label: 'Capacity 4–65 — Seat configuration verified', passText: 'Verified' },
 ];
 
 export function CapabilityCheckModal({
@@ -23,6 +24,7 @@ export function CapabilityCheckModal({
   operatorName,
   onClose,
   onApprove,
+  onMarkDeparted,
   onOpenReject,
 }: CapabilityCheckModalProps) {
   const [checks, setChecks] = useState<Record<string, boolean>>({
@@ -206,9 +208,20 @@ export function CapabilityCheckModal({
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
                 Cleared for boarding with code <span className="mono">{previewCode}</span>
               </span>
-              <button type="button" className="btn btn-primary" onClick={onClose}>
-                Done
-              </button>
+              <div className="action-group">
+                {trip.status !== 'Departed' && onMarkDeparted && (
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => onMarkDeparted(trip.id)}
+                  >
+                    Mark as Departed
+                  </button>
+                )}
+                <button type="button" className="btn btn-primary" onClick={onClose}>
+                  Done
+                </button>
+              </div>
             </>
           ) : (
             <>

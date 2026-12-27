@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError, getAuthToken } from '../api/client';
 import {
   checkoutReservationsApi,
@@ -8,7 +9,7 @@ import {
   holdSeatsApi,
   type ApiReservation,
 } from '../api/reservations.api';
-import { SteeringIcon, TicketIcon } from '../components/Icons';
+import { SearchIcon, SteeringIcon, TicketIcon } from '../components/Icons';
 import { TicketReceiptView } from '../components/TicketReceiptView';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { IssuedTicket, Language, TripRecord, WalkInSeat } from '../types';
@@ -19,55 +20,30 @@ interface TicketingPageProps {
   onBookWalkIn: (tripId: string, seatCount: number, passengerName: string) => void;
 }
 
-const SEED_RECENT: IssuedTicket[] = [
-  {
-    ticketNo: 'TKT-2026-8840',
-    approvalCode: 'APR-2026-0419',
-    tripId: 'TRP-2026-081',
-    origin: 'Addis Ababa',
-    destination: 'Hawassa',
-    terminalBay: 'Bay 04',
-    departureTime: '14:30',
-    passengerName: 'Abel Tesfaye',
-    passengerPhone: '+251911002233',
-    seats: ['02C'],
-    plateNo: 'AA-3-48210',
-    totalEtb: 650,
-    qrCode: 'SFR-8840-HWA',
-    issuedAt: '14:04',
-  },
-  {
-    ticketNo: 'TKT-2026-8839',
-    approvalCode: 'APR-2026-0418',
-    tripId: 'TRP-2026-082',
-    origin: 'Addis Ababa',
-    destination: 'Bahir Dar',
-    terminalBay: 'Bay 02',
-    departureTime: '15:00',
-    passengerName: 'Hanna Bekele',
-    passengerPhone: '+251922114455',
-    seats: ['01D'],
-    plateNo: 'AA-3-71904',
-    totalEtb: 950,
-    qrCode: 'SFR-8839-BJR',
-    issuedAt: '13:52',
-  },
-];
-
 export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps) {
   const t = TRANSLATIONS[lang];
+  const [searchParams] = useSearchParams();
   const activeTrips = useMemo(
     () => trips.filter((tr) => tr.status !== 'Departed' && tr.status !== 'Flagged' && tr.status !== 'Rejected'),
     [trips]
   );
 
-  const [selectedTripId, setSelectedTripId] = useState(activeTrips[0]?.id ?? '');
-  const [selectedSeats, setSelectedSeats] = useState<string[]>(['03A', '03B']);
-  const [passengerName, setPassengerName] = useState('Mekdes Alemu');
-  const [phone, setPhone] = useState('+251911842310');
+  const [tripSearch, setTripSearch] = useState('');
+  const [routeFilter, setRouteFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [selectedTripId, setSelectedTripId] = useState(() => {
+    const requested = searchParams.get('trip');
+    if (requested && activeTrips.some((tr) => tr.id === requested)) {
+      return requested;
+    }
+    return activeTrips[0]?.id ?? '';
+  });
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [passengerName, setPassengerName] = useState('');
+  const [phone, setPhone] = useState('');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [issuedTicket, setIssuedTicket] = useState<IssuedTicket | null>(null);
-  const [recentTickets, setRecentTickets] = useState<IssuedTicket[]>(SEED_RECENT);
+  const [recentTickets, setRecentTickets] = useState<IssuedTicket[]>([]);
   const [apiReservations, setApiReservations] = useState<ApiReservation[]>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
@@ -81,7 +57,23 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
     return () => window.clearInterval(timer);
   }, []);
 
-  const selectedTrip = activeTrips.find((tr) => tr.id === selectedTripId) ?? activeTrips[0];
+  const routes = useMemo(() => Array.from(new Set(activeTrips.map((tr) => tr.route))), [activeTrips]);
+
+  const filteredTrips = useMemo(() => {
+    const q = tripSearch.trim().toLowerCase();
+    return activeTrips.filter((tr) => {
+      if (routeFilter !== 'ALL' && tr.route !== routeFilter) return false;
+      if (statusFilter !== 'ALL' && tr.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${tr.route} ${tr.plateNo} ${tr.driverName} ${tr.bay} ${tr.approvalCode ?? ''}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+  }, [activeTrips, tripSearch, routeFilter, statusFilter]);
+
+  const selectedTrip =
+    activeTrips.find((tr) => tr.id === selectedTripId) ?? filteredTrips[0] ?? activeTrips[0];
 
   useEffect(() => {
     if (!selectedTrip || !getAuthToken()) return;
@@ -140,13 +132,13 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
     );
   };
 
-  const lockCountdown = formatCountdown(Math.max(0, 582 - elapsedSeconds));
+  const lockCountdown = formatCountdown(Math.max(0, 600 - elapsedSeconds));
   const totalDue = selectedSeats.length * (selectedTrip?.fareEtb ?? 0);
 
   const issueLocalTicket = (ticketNo: string, approvalCode: string, totalEtb: number) => {
     if (!selectedTrip) return;
     const destCode = selectedTrip.destination.slice(0, 3).toUpperCase();
-    const numPart = ticketNo.split('-').pop() ?? '8841';
+    const numPart = ticketNo.split('-').pop() ?? '0001';
     const ticket: IssuedTicket = {
       ticketNo,
       approvalCode,
@@ -168,6 +160,8 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
     setRecentTickets((prev) => [ticket, ...prev]);
     setIssuedTicket(ticket);
     setSelectedSeats([]);
+    setPassengerName('');
+    setPhone('');
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -191,7 +185,7 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
         setApiReservations((prev) => [...prev, ...receipt.reservations]);
         issueLocalTicket(
           receipt.ticketNo,
-          receipt.approvalCode ?? selectedTrip.approvalCode ?? 'APR-2026-0419',
+          receipt.approvalCode ?? selectedTrip.approvalCode ?? 'Pending APR',
           receipt.totalAmountEtb
         );
         return;
@@ -205,8 +199,8 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
       }
     }
 
-    const seq = 8841 + (recentTickets.length - SEED_RECENT.length);
-    issueLocalTicket(`TKT-2026-${seq}`, selectedTrip.approvalCode ?? 'APR-2026-0419', totalDue);
+    const seq = 8841 + recentTickets.length;
+    issueLocalTicket(`TKT-2026-${seq}`, selectedTrip.approvalCode ?? 'Pending APR', totalDue);
   };
 
   const renderSeatButton = (seat: WalkInSeat) => {
@@ -256,31 +250,113 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
         </div>
       </div>
 
+      <section className="card" style={{ marginBottom: 20 }}>
+        <div className="trip-picker-toolbar">
+          <div className="search-input-wrap" style={{ flex: 1, minWidth: 240 }}>
+            <SearchIcon size={15} />
+            <input
+              type="search"
+              aria-label="Search available trips and vehicles"
+              placeholder="Search route, plate number, driver, or bay..."
+              value={tripSearch}
+              onChange={(e) => setTripSearch(e.target.value)}
+            />
+          </div>
+
+          <div className="filter-controls">
+            <select
+              aria-label="Filter by route"
+              value={routeFilter}
+              onChange={(e) => setRouteFilter(e.target.value)}
+              style={{ width: 'auto', minWidth: 150 }}
+            >
+              <option value="ALL">All Routes</option>
+              {routes.map((route) => (
+                <option key={route} value={route}>
+                  {route}
+                </option>
+              ))}
+            </select>
+
+            <div className="pill-tabs" role="tablist" aria-label="Filter available trip status">
+              {['ALL', 'Boarding', 'Approved', 'Pending'].map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === status}
+                  className={`pill-tab${statusFilter === status ? ' active' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status === 'ALL' ? 'All' : status}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {filteredTrips.length === 0 ? (
+          <p style={{ fontSize: '0.84rem', color: '#64748b', padding: '10px 0' }}>
+            No available departures match your search or filter.
+          </p>
+        ) : (
+          <div className="trip-picker-grid" role="listbox" aria-label="Available trips">
+            {filteredTrips.map((tr) => {
+              const availableSeats = Math.max(0, tr.capacity - tr.bookedSeats);
+              const isActive = selectedTrip?.id === tr.id;
+              return (
+                <button
+                  key={tr.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  className={`trip-pick-card${isActive ? ' active' : ''}`}
+                  onClick={() => {
+                    setSelectedTripId(tr.id);
+                    setSelectedSeats([]);
+                    setApiReservations([]);
+                    setError(null);
+                  }}
+                >
+                  <div className="trip-pick-top">
+                    <span className="trip-pick-route">{tr.route}</span>
+                    <span className={`badge badge-${tr.status.toLowerCase()}`}>{tr.status}</span>
+                  </div>
+                  <div className="trip-pick-meta">
+                    <span className="mono">{tr.plateNo}</span>
+                    <span className="mono">
+                      {tr.plannedDeparture} &bull; {tr.bay}
+                    </span>
+                  </div>
+                  <div className="trip-pick-meta">
+                    <span>{tr.driverName}</span>
+                    <strong className="tabular" style={{ color: '#0f5c53' }}>
+                      {availableSeats} free &bull; {tr.fareEtb} ETB
+                    </strong>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <div className="ticketing-grid">
         <section className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-            <div className="form-group" style={{ flex: 1, minWidth: 240, marginBottom: 0 }}>
-              <label htmlFor="walkin-trip">{t.ticketing.activeTrip}</label>
-              <select
-                id="walkin-trip"
-                value={selectedTrip?.id ?? ''}
-                onChange={(e) => {
-                  setSelectedTripId(e.target.value);
-                  setSelectedSeats([]);
-                  setApiReservations([]);
-                  setError(null);
-                }}
-              >
-                {activeTrips.map((tr) => (
-                  <option key={tr.id} value={tr.id}>
-                    {tr.route} &bull; {tr.plannedDeparture} &bull; Plate {tr.plateNo} ({tr.bookedSeats}/{tr.capacity})
-                  </option>
-                ))}
-              </select>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <h2 style={{ fontSize: '1rem', fontWeight: 800 }}>
+                {selectedTrip ? `${selectedTrip.route} — ${selectedTrip.plateNo}` : 'Select a Trip'}
+              </h2>
+              {selectedTrip && (
+                <p className="page-subtitle">
+                  {selectedTrip.driverName} &bull; Departs {selectedTrip.plannedDeparture} &bull; {selectedTrip.bay}
+                </p>
+              )}
             </div>
             {selectedTrip && (
-              <span className="badge badge-boarding">
-                {selectedTrip.status} &bull; {selectedTrip.bay}
+              <span className={`badge badge-${selectedTrip.status.toLowerCase()}`}>
+                {selectedTrip.status} &bull; {Math.max(0, selectedTrip.capacity - selectedTrip.bookedSeats)} Seats Open
               </span>
             )}
           </div>
@@ -300,7 +376,7 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
             </span>
           </div>
 
-          <div className="bus-shell" role="group" aria-label="2+2 bus seat layout">
+          <div className="bus-shell" role="group" aria-label="Vehicle seat layout">
             <div className="bus-front">
               <span>{t.ticketing.frontCabin}</span>
               <SteeringIcon size={18} />
@@ -340,7 +416,7 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
             <input
               id="p-name"
               required
-              placeholder="e.g., Mekdes Alemu"
+              placeholder="Enter passenger full name"
               value={passengerName}
               onChange={(e) => setPassengerName(e.target.value)}
             />
@@ -352,7 +428,7 @@ export function TicketingPage({ trips, lang, onBookWalkIn }: TicketingPageProps)
               id="p-phone"
               type="tel"
               required
-              placeholder="+251911842310"
+              placeholder="+2519..."
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />

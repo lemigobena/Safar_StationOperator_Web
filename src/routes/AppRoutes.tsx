@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { loginOperator, logoutOperator } from '../api/auth.api';
+import { logoutOperator } from '../api/auth.api';
 import {
   getAuthToken,
   getStoredUser,
@@ -24,9 +24,7 @@ import { TripsPage } from '../pages/TripsPage';
 import type { DriverProfile, DriverStatus, Language, TripRecord } from '../types';
 
 export function AppRoutes() {
-  const [user, setUser] = useState<StoredOperatorUser | null>(
-    () => getStoredUser() ?? loginOperator('')
-  );
+  const [user, setUser] = useState<StoredOperatorUser | null>(() => getStoredUser());
   const [lang, setLang] = useState<Language>('EN');
   const [trips, setTrips] = useState<TripRecord[]>(INITIAL_TRIPS);
   const [drivers, setDrivers] = useState<DriverProfile[]>(INITIAL_DRIVERS);
@@ -134,6 +132,12 @@ export function AppRoutes() {
     );
   };
 
+  const handleMarkDeparted = (tripId: string) => {
+    setTrips((prev) =>
+      prev.map((tr) => (tr.id === tripId ? { ...tr, status: 'Departed' } : tr))
+    );
+  };
+
   const handleBookWalkIn = (tripId: string, seatCount: number) => {
     setTrips((prev) =>
       prev.map((tr) =>
@@ -190,7 +194,7 @@ export function AppRoutes() {
               settlementStatus: 'Settled',
               settlementVoucher: tr.settlementVoucher ?? `STL-2026-${Math.floor(1000 + Math.random() * 9000)}`,
               settledAt: `${nowTime} EAT`,
-              settledBy: user?.name?.split(' ')[0] ? `${user.name.split(' ')[0]} T.` : 'Abebe T.',
+              settledBy: user?.name?.split(' ')[0] ? `${user.name.split(' ')[0]} T.` : 'Operator',
             }
           : tr
       )
@@ -246,7 +250,9 @@ export function AppRoutes() {
           element={
             <ProtectedRoute isAuthenticated={Boolean(user)}>
               <DashboardLayout
-                operatorName={user?.name ?? 'Abebe Tadesse'}
+                operatorName={user?.name ?? 'Operator'}
+                operatorEmail={user?.email ?? ''}
+                stationName={user?.station ?? 'Mercato Station'}
                 lang={lang}
                 pendingCount={pendingAprCount}
                 onLangChange={setLang}
@@ -255,15 +261,28 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<DashboardPage trips={trips} lang={lang} />} />
+          <Route
+            index
+            element={
+              <DashboardPage
+                trips={trips}
+                operatorName={user?.name ?? 'Operator'}
+                stationName={user?.station ?? 'Mercato Station'}
+                lang={lang}
+                onApprove={handleApprove}
+                onMarkDeparted={handleMarkDeparted}
+              />
+            }
+          />
           <Route
             path="trips"
             element={
               <TripsPage
                 trips={trips}
-                operatorName={user?.name ?? 'Abebe Tadesse'}
+                operatorName={user?.name ?? 'Operator'}
                 lang={lang}
                 onApprove={handleApprove}
+                onMarkDeparted={handleMarkDeparted}
               />
             }
           />
@@ -287,7 +306,7 @@ export function AppRoutes() {
             element={
               <SettlementsPage
                 trips={trips}
-                operatorName={user?.name ?? 'Abebe Tadesse'}
+                operatorName={user?.name ?? 'Operator'}
                 lang={lang}
                 onSettleTrip={handleSettleTrip}
               />

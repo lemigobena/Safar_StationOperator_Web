@@ -15,8 +15,8 @@ const LANGS: Language[] = ['EN', 'AM', 'AO'];
 
 export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
   const t = TRANSLATIONS[lang];
-  const [identifier, setIdentifier] = useState('abebe.op@safar.gov.et');
-  const [password, setPassword] = useState('safar-dispatch-2026');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,12 +26,11 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
     setSubmitting(true);
     setError(null);
     try {
-      const user = await loginOperatorApi(identifier, password);
+      const user = await loginOperatorApi(identifier.trim(), password);
       onLogin(user);
     } catch (err) {
       if (err instanceof ApiError && err.status === 0) {
-        // Offline / backend not running — allow demo preview
-        onLogin(loginOperator(identifier));
+        onLogin(loginOperator(identifier.trim()));
       } else {
         setError(err instanceof Error ? err.message : 'Sign-in failed');
       }
@@ -107,10 +106,11 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
               <input
                 id="op-identifier"
                 type="text"
+                autoComplete="username"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="+251911248092 or abebe.op@safar.gov.et"
+                placeholder="+2519... or operator email"
               />
             </div>
 
@@ -120,10 +120,12 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
                 <input
                   id="op-pass"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
                   style={{ paddingRight: 58 }}
                 />
                 <button

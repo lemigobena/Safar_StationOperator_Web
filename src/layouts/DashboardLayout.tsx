@@ -5,6 +5,8 @@ import type { Language } from '../types';
 
 interface DashboardLayoutProps {
   operatorName: string;
+  operatorEmail: string;
+  stationName: string;
   lang: Language;
   pendingCount: number;
   onLangChange: (lang: Language) => void;
@@ -13,6 +15,8 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({
   operatorName,
+  operatorEmail,
+  stationName,
   lang,
   pendingCount,
   onLangChange,
@@ -22,6 +26,8 @@ export function DashboardLayout({
     <div className="portal-frame">
       <Navbar
         operatorName={operatorName}
+        operatorEmail={operatorEmail}
+        stationName={stationName}
         lang={lang}
         onLangChange={onLangChange}
         onLogout={onLogout}

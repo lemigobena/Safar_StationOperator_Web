@@ -122,7 +122,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     login: {
       heroTitle: 'Intercity Dispatch & Departure Control',
       heroSubtitle:
-        'Coordinate vehicle capability checks, 2+2 walk-in ticketing, and driver fare settlements from one desk.',
+        'Coordinate vehicle capability checks, walk-in ticketing, and driver fare settlements from one desk.',
       activeCorridors: 'Active Corridors',
       stationCode: 'Station Code',
       accessLabel: 'OPERATOR ACCESS',
@@ -167,9 +167,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       inspectIssue: 'Inspect Issue',
     },
     ticketing: {
-      title: 'Walk-in 2+2 Seat Grid & Cash Checkout',
-      subtitle: 'Select available seats and issue an instant cash ticket at the terminal counter.',
-      activeTrip: 'Active Departure Trip',
+      title: 'Walk-in Seat Selection & Cash Checkout',
+      subtitle: 'Search available departures, pick seats, and issue an instant cash ticket at the terminal counter.',
+      activeTrip: 'Select Available Trip & Vehicle',
       free: 'Free',
       locked: 'Locked (10m TTL)',
       occupied: 'Occupied / Paid',
@@ -225,7 +225,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     gateStatusValue: 'በር 1–12 በስራ ላይ',
     login: {
       heroTitle: 'የክፍለ ሀገር ጉዞ እና መውጫ ቁጥጥር',
-      heroSubtitle: 'የተሽከርካሪ ብቃት ፍተሻ፣ 2+2 የወክ-ኢን ቲኬት እና የሹፌር ክፍያ ማወራረጃን በአንድ ቦታ ያስተዳድሩ።',
+      heroSubtitle: 'የተሽከርካሪ ብቃት ፍተሻ፣ የወክ-ኢን ቲኬት እና የሹፌር ክፍያ ማወራረጃን በአንድ ቦታ ያስተዳድሩ።',
       activeCorridors: 'ንቁ መስመሮች',
       stationCode: 'የመናኸሪያ ኮድ',
       accessLabel: 'የኦፕሬተር መግቢያ',
@@ -270,9 +270,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       inspectIssue: 'ችግሩን እይ',
     },
     ticketing: {
-      title: 'ወክ-ኢን 2+2 ወንበር እና የጥሬ ገንዘብ ክፍያ',
-      subtitle: 'ክፍት ወንበሮችን ይምረጡ እና ፈጣን ቲኬት ይስጡ።',
-      activeTrip: 'ንቁ ጉዞ',
+      title: 'ወክ-ኢን ወንበር እና የጥሬ ገንዘብ ክፍያ',
+      subtitle: 'ክፍት ጉዞዎችን ይፈልጉ፣ ወንበሮችን ይምረጡ እና ፈጣን ቲኬት ይስጡ።',
+      activeTrip: 'ክፍት ጉዞ እና ተሽከርካሪ ይምረጡ',
       free: 'ክፍት',
       locked: 'የተያዘ (10 ደቂቃ)',
       occupied: 'የተሸጠ',
@@ -329,7 +329,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     login: {
       heroTitle: 'To’annoo Imala & Ba’iinsa Magaalota Gidduu',
       heroSubtitle:
-        'Qorannoo gahumsa konkolaataa, tikkeettii walk-in 2+2 fi kaffaltii konkolaachisaa bakka tokkootti hoogganaa.',
+        'Qorannoo gahumsa konkolaataa, tikkeettii walk-in fi kaffaltii konkolaachisaa bakka tokkootti hoogganaa.',
       activeCorridors: 'Sararaalee Hojii Irra',
       stationCode: 'Koodii Buufataa',
       accessLabel: 'SEENSA OGEESSAA',
@@ -374,9 +374,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       inspectIssue: 'Rakkoo Ilaali',
     },
     ticketing: {
-      title: 'Teessoo 2+2 Walk-in & Kaffaltii Callaa',
-      subtitle: 'Teessoo duwwaa filadhaa fi tikkeettii callaa hatattamaa kennaa.',
-      activeTrip: 'Imala Hojii Irra',
+      title: 'Teessoo Walk-in & Kaffaltii Callaa',
+      subtitle: 'Imaloota jiran barbaadaa, teessoo filadhaa fi tikkeettii callaa hatattamaa kennaa.',
+      activeTrip: 'Imala & Konkolaataa Filadhaa',
       free: 'Duwwaa',
       locked: 'Qabame (10m)',
       occupied: 'Kaffalame',
