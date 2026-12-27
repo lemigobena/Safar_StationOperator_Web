@@ -15,7 +15,7 @@ interface DashboardPageProps {
   onMarkDeparted: (tripId: string) => void;
 }
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
 export function DashboardPage({
   trips,
