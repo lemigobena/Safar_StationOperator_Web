@@ -714,27 +714,28 @@ textarea:focus {
 
 .login-main {
   flex: 1;
-  display: grid;
-  place-items: center;
-  padding: 28px 18px;
+  display: flex;
+  padding: 0;
+  background: var(--safar-surface);
 }
 
 .login-shell-card {
   width: 100%;
-  max-width: 820px;
+  max-width: none;
+  flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  border-radius: 14px;
+  grid-template-columns: minmax(360px, 45%) 1fr;
+  border-radius: 0;
   overflow: hidden;
-  border: 1px solid var(--safar-border);
+  border: none;
   background: var(--safar-surface);
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+  box-shadow: none;
 }
 
 .login-hero {
   background: linear-gradient(155deg, #0f5c53 0%, #093b35 100%);
   color: #fff;
-  padding: 36px 30px;
+  padding: clamp(40px, 6vw, 84px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -750,32 +751,35 @@ textarea:focus {
 }
 
 .login-hero-orbit.one {
-  width: 300px;
-  height: 300px;
-  left: -90px;
-  bottom: -110px;
+  width: 460px;
+  height: 460px;
+  left: -140px;
+  bottom: -160px;
 }
 
 .login-hero-orbit.two {
-  width: 220px;
-  height: 220px;
-  right: -60px;
-  bottom: 40px;
+  width: 340px;
+  height: 340px;
+  right: -90px;
+  bottom: 80px;
 }
 
 .login-hero h2 {
-  font-size: 1.45rem;
+  font-size: clamp(1.75rem, 2.8vw, 2.45rem);
   font-weight: 800;
-  line-height: 1.25;
-  margin-bottom: 12px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  max-width: 18ch;
+  margin-bottom: 16px;
   position: relative;
   z-index: 1;
 }
 
 .login-hero p {
-  font-size: 0.86rem;
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1.5;
+  font-size: clamp(0.92rem, 1.15vw, 1.05rem);
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.6;
+  max-width: 42ch;
   position: relative;
   z-index: 1;
 }
@@ -802,10 +806,17 @@ textarea:focus {
 }
 
 .login-form-panel {
-  padding: 34px 36px;
+  padding: clamp(32px, 5vw, 72px);
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
+  background: var(--safar-surface);
+}
+
+.login-form-panel > * {
+  width: 100%;
+  max-width: 440px;
 }
 
 .login-form-meta {
@@ -1628,13 +1639,14 @@ textarea:focus {
     font-size: 0.82rem;
   }
   .login-main {
-    padding: 16px 12px;
+    padding: 0;
   }
   .login-hero {
-    padding: 24px 20px;
+    padding: 28px 20px;
+    gap: 24px;
   }
   .login-form-panel {
-    padding: 24px 20px;
+    padding: 28px 20px;
   }
   .login-footer {
     flex-direction: column;
