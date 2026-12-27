@@ -1483,6 +1483,168 @@ textarea:focus {
   .page-content {
     padding: 16px;
   }
+  .nav-link {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    height: auto;
+    min-height: 56px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .topbar-title {
+    font-size: 0.84rem;
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-right {
+    gap: 8px;
+  }
+  .lang-pill-btn {
+    padding: 4px 7px;
+    font-size: 0.68rem;
+  }
+  .user-meta {
+    display: none;
+  }
+  .user-chip {
+    padding: 2px;
+  }
+  .sidebar {
+    padding: 8px 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-link {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    min-height: 38px;
+  }
+  .page-content {
+    padding: 14px 12px 28px;
+  }
+  .page-title {
+    font-size: 1.18rem;
+  }
+  .page-subtitle {
+    font-size: 0.8rem;
+  }
+  .card {
+    padding: 14px;
+    border-radius: 10px;
+  }
+  .form-grid-2,
+  .meta-box,
+  .boarding-info-grid,
+  .trip-picker-grid {
+    grid-template-columns: 1fr;
+  }
+  .boarding-pass-route {
+    grid-template-columns: 1fr;
+    text-align: left;
+    gap: 8px;
+  }
+  .boarding-pass-route > div:last-child {
+    text-align: left;
+  }
+  .filter-controls,
+  .trip-picker-toolbar {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-input-wrap,
+  .search-input-wrap input {
+    min-width: 0;
+    width: 100%;
+  }
+  .pill-tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .pill-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bus-shell {
+    padding: 12px 10px;
+  }
+  .bus-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 32px repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .seat-tile {
+    height: 44px;
+    font-size: 0.72rem;
+  }
+  .aisle-label {
+    font-size: 0.56rem;
+  }
+  .table-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px;
+  }
+  th,
+  td {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+  .pagination-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pagination-bar .action-group {
+    justify-content: space-between;
+  }
+  .modal-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .modal-card {
+    max-height: calc(100vh - 20px);
+    border-radius: 14px 14px 10px 10px;
+  }
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding: 14px;
+  }
+  .modal-footer .btn {
+    flex: 1;
+    min-height: 42px;
+  }
+  .login-topbar {
+    padding: 10px 14px;
+    height: auto;
+  }
+  .login-brand span {
+    font-size: 0.82rem;
+  }
+  .login-main {
+    padding: 16px 12px;
+  }
+  .login-hero {
+    padding: 24px 20px;
+  }
+  .login-form-panel {
+    padding: 24px 20px;
+  }
+  .login-footer {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding: 12px 14px;
+  }
+  .btn {
+    min-height: 38px;
+  }
 }
 
 @media print {
