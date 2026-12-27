@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { loginOperator, loginOperatorApi } from '../api/auth.api';
 import { ApiError, type StoredOperatorUser } from '../api/client';
-import { BusIcon } from '../components/Icons';
+import { BusIcon, IdCardIcon, LockIcon } from '../components/Icons';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { Language } from '../types';
+import { getShortShiftLabel } from '../utils/shift';
 
 interface LoginPageProps {
   lang: Language;
@@ -20,6 +21,14 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shiftLabel, setShiftLabel] = useState(() => getShortShiftLabel());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setShiftLabel(getShortShiftLabel());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -71,10 +80,15 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
           <section className="login-hero">
             <div className="login-hero-orbit one" aria-hidden="true" />
             <div className="login-hero-orbit two" aria-hidden="true" />
-            <div>
+            <div className="login-hero-orbit three" aria-hidden="true" />
+            <div className="login-hero-dot one" aria-hidden="true" />
+            <div className="login-hero-dot two" aria-hidden="true" />
+
+            <div className="login-hero-copy">
               <h2>{t.login.heroTitle}</h2>
               <p>{t.login.heroSubtitle}</p>
             </div>
+
             <div className="login-hero-meta">
               <div className="login-meta-row">
                 <span>{t.login.activeCorridors}</span>
@@ -90,7 +104,7 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
           <form className="login-form-panel" onSubmit={handleSubmit}>
             <div className="login-form-meta">
               <span>{t.login.accessLabel}</span>
-              <span className="shift-mono mono">SHIFT 06:00–18:00</span>
+              <span className="shift-mono mono">{shiftLabel}</span>
             </div>
             <h1>{t.login.heading}</h1>
             <p className="login-form-subtitle">{t.login.subtitle}</p>
@@ -103,20 +117,28 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
 
             <div className="form-group">
               <label htmlFor="op-identifier">{t.login.emailLabel}</label>
-              <input
-                id="op-identifier"
-                type="text"
-                autoComplete="username"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="+2519... or operator email"
-              />
+              <div className="login-input-wrap">
+                <span className="login-input-icon" aria-hidden="true">
+                  <IdCardIcon size={16} />
+                </span>
+                <input
+                  id="op-identifier"
+                  type="text"
+                  autoComplete="username"
+                  required
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="+2519... or operator email"
+                />
+              </div>
             </div>
 
             <div className="form-group">
               <label htmlFor="op-pass">{t.login.passwordLabel}</label>
-              <div className="password-field">
+              <div className="login-input-wrap">
+                <span className="login-input-icon" aria-hidden="true">
+                  <LockIcon size={16} />
+                </span>
                 <input
                   id="op-pass"
                   type={showPassword ? 'text' : 'password'}
@@ -126,7 +148,7 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  style={{ paddingRight: 58 }}
+                  style={{ paddingRight: 60 }}
                 />
                 <button
                   type="button"
@@ -141,9 +163,8 @@ export function LoginPage({ lang, onLangChange, onLogin }: LoginPageProps) {
 
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-primary login-submit-btn"
               disabled={submitting}
-              style={{ width: '100%', padding: '11px 16px', marginTop: 6 }}
             >
               {submitting ? 'Signing in…' : `→ ${t.login.signIn}`}
             </button>

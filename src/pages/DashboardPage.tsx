@@ -5,6 +5,7 @@ import { BusIcon, CashIcon, ClipboardCheckIcon } from '../components/Icons';
 import { RejectDepartureModal } from '../components/RejectDepartureModal';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { Language, TripRecord } from '../types';
+import { getCurrentShiftLabel } from '../utils/shift';
 
 interface DashboardPageProps {
   trips: TripRecord[];
@@ -53,6 +54,7 @@ export function DashboardPage({
       year: 'numeric',
     }).format(new Date())
   );
+  const [shiftLabel] = useState(() => getCurrentShiftLabel());
 
   const startIndex = totalTrips === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const endIndex = Math.min(currentPage * PAGE_SIZE, totalTrips);
@@ -66,7 +68,7 @@ export function DashboardPage({
             {stationName} &bull; {formattedDate} &bull; Active Dispatch Queue
           </p>
         </div>
-        <div className="shift-pill mono">{t.dashboard.shiftLabel}</div>
+        <div className="shift-pill mono">{shiftLabel}</div>
       </div>
 
       {toast && (
