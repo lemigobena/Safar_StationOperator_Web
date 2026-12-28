@@ -23,17 +23,17 @@ export function DashboardLayout({
   onLogout,
 }: DashboardLayoutProps) {
   return (
-    <div className="portal-frame">
-      <Navbar
-        operatorName={operatorName}
-        operatorEmail={operatorEmail}
-        stationName={stationName}
-        lang={lang}
-        onLangChange={onLangChange}
-        onLogout={onLogout}
-      />
-      <div className="app-shell">
-        <Sidebar lang={lang} pendingCount={pendingCount} />
+    <div className="sf-shell">
+      <Sidebar lang={lang} pendingCount={pendingCount} />
+      <div className="sf-shell-main">
+        <Navbar
+          operatorName={operatorName}
+          operatorEmail={operatorEmail}
+          stationName={stationName}
+          lang={lang}
+          onLangChange={onLangChange}
+          onLogout={onLogout}
+        />
         <main className="page-content">
           <Outlet />
         </main>

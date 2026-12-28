@@ -26,8 +26,16 @@ export function Sidebar({ lang, pendingCount }: SidebarProps) {
   ];
 
   return (
-    <aside className="sidebar" aria-label="Primary navigation">
-      <nav className="sidebar-nav">
+    <aside className="sf-sidebar" aria-label="Primary navigation">
+      <div className="sf-sb-brand sf-sb-brand-vertical">
+        <img
+          src="/safar-logo-vertical-light.svg"
+          alt="Safar"
+          className="sf-sb-logo-vertical"
+        />
+      </div>
+
+      <nav className="sf-sb-nav">
         {items.map((item) => {
           const Icon = item.icon;
           return (
@@ -35,25 +43,29 @@ export function Sidebar({ lang, pendingCount }: SidebarProps) {
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              className={({ isActive }) => `sf-sb-link${isActive ? ' active' : ''}`}
             >
-              <span className="nav-link-inner">
-                <Icon size={17} />
+              <span className="sf-sb-link-inner">
+                <span className="sf-sb-icon">
+                  <Icon size={18} />
+                </span>
                 <span>{item.label}</span>
               </span>
               {typeof item.badge === 'number' && item.badge > 0 && (
-                <span className="nav-badge tabular">{item.badge}</span>
+                <span className="sf-sb-badge sf-sb-badge-alert tabular">{item.badge}</span>
               )}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="gate-status-card">
-        <div className="gate-status-title">{t.gateStatusTitle}</div>
-        <div className="gate-status-value">
-          <span className="status-dot-green" aria-hidden="true" />
-          <span>{t.gateStatusValue}</span>
+      <div className="sf-sb-footer">
+        <div className="sf-sb-status-card">
+          <div className="sf-sb-status-label">{t.gateStatusTitle}</div>
+          <div className="sf-sb-status-value">
+            <span className="sf-sb-status-dot" aria-hidden="true" />
+            <span>{t.gateStatusValue}</span>
+          </div>
         </div>
       </div>
     </aside>

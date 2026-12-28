@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { IssuedTicket } from '../types';
-import { PrinterIcon, QrPlaceholder, TicketIcon } from './Icons';
+import { PrinterIcon, QrPlaceholder } from './Icons';
 
 interface TicketReceiptViewProps {
   ticket: IssuedTicket;
@@ -32,9 +32,11 @@ export function TicketReceiptView({ ticket, recentTickets, onBack }: TicketRecei
         <section className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div className="brand-mark-sm" style={{ width: 38, height: 38 }}>
-                <TicketIcon size={20} />
-              </div>
+              <img
+                src="/safar-logo-horizontal-light.svg"
+                alt="Safar"
+                style={{ height: 32, width: 'auto', display: 'block', flexShrink: 0 }}
+              />
               <div>
                 <div style={{ fontSize: '0.69rem', fontWeight: 700, letterSpacing: '0.05em', color: '#64748b' }}>
                   SAFAR INTERCITY BOARDING PASS

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { Language } from '../types';
-import { BusIcon } from './Icons';
 
 interface NavbarProps {
   operatorName: string;
@@ -55,9 +54,11 @@ export function Navbar({
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <div className="brand-mark-sm">
-          <BusIcon size={17} />
-        </div>
+        <img
+          src="/safar-logo-horizontal-light.svg"
+          alt="Safar"
+          style={{ height: 28, width: 'auto', display: 'block', flexShrink: 0 }}
+        />
         <span className="topbar-title">{t.portalTitle}</span>
       </div>
 
