@@ -9,6 +9,7 @@ interface DashboardLayoutProps {
   stationName: string;
   lang: Language;
   pendingCount: number;
+  waitingQueueCount: number;
   onLangChange: (lang: Language) => void;
   onLogout: () => void;
 }
@@ -19,20 +20,25 @@ export function DashboardLayout({
   stationName,
   lang,
   pendingCount,
+  waitingQueueCount,
   onLangChange,
   onLogout,
 }: DashboardLayoutProps) {
   return (
-    <div className="sf-shell">
-      <Sidebar lang={lang} pendingCount={pendingCount} />
-      <div className="sf-shell-main">
-        <Navbar
-          operatorName={operatorName}
-          operatorEmail={operatorEmail}
-          stationName={stationName}
+    <div className="portal-frame">
+      <Navbar
+        operatorName={operatorName}
+        operatorEmail={operatorEmail}
+        stationName={stationName}
+        lang={lang}
+        onLangChange={onLangChange}
+        onLogout={onLogout}
+      />
+      <div className="app-shell">
+        <Sidebar
           lang={lang}
-          onLangChange={onLangChange}
-          onLogout={onLogout}
+          pendingCount={pendingCount}
+          waitingQueueCount={waitingQueueCount}
         />
         <main className="page-content">
           <Outlet />

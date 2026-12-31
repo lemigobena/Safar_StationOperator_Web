@@ -6,21 +6,24 @@ import {
   ClipboardCheckIcon,
   DashboardIcon,
   IdCardIcon,
+  QueueIcon,
   SeatIcon,
 } from './Icons';
 
 interface SidebarProps {
   lang: Language;
   pendingCount: number;
+  waitingQueueCount?: number;
 }
 
-export function Sidebar({ lang, pendingCount }: SidebarProps) {
+export function Sidebar({ lang, pendingCount, waitingQueueCount = 0 }: SidebarProps) {
   const t = TRANSLATIONS[lang];
 
   const items = [
     { to: '/', label: t.nav.dashboard, icon: DashboardIcon, end: true },
     { to: '/trips', label: t.nav.trips, icon: ClipboardCheckIcon, badge: pendingCount },
     { to: '/ticketing', label: t.nav.ticketing, icon: SeatIcon },
+    { to: '/queue', label: t.nav.queue, icon: QueueIcon, badge: waitingQueueCount },
     { to: '/drivers', label: t.nav.drivers, icon: IdCardIcon },
     { to: '/settlements', label: t.nav.settlements, icon: CashIcon },
   ];

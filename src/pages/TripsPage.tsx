@@ -10,7 +10,13 @@ interface TripsPageProps {
   trips: TripRecord[];
   operatorName: string;
   lang: Language;
-  onApprove: (tripId: string, passed: boolean, reason?: string, approvalCode?: string) => void;
+  onApprove: (
+    tripId: string,
+    passed: boolean,
+    reason?: string,
+    approvalCode?: string,
+    moveToQueue?: boolean
+  ) => void;
   onMarkDeparted: (tripId: string) => void;
 }
 
@@ -265,9 +271,13 @@ export function TripsPage({
           trip={rejectState.trip}
           failedItems={rejectState.failedItems}
           onClose={() => setRejectState(null)}
-          onConfirmReject={(tripId, reason) => {
-            onApprove(tripId, false, reason);
-            setToast(`Rejected ${rejectState.trip.route} (${rejectState.trip.plateNo}) — flagged for review.`);
+          onConfirmReject={(tripId, reason, moveToQueue) => {
+            onApprove(tripId, false, reason, undefined, moveToQueue);
+            setToast(
+              moveToQueue && rejectState.trip.bookedSeats > 0
+                ? `Flagged ${rejectState.trip.route} (${rejectState.trip.plateNo}) and moved ${rejectState.trip.bookedSeats} booked passenger(s) to Seat Queue.`
+                : `Flagged ${rejectState.trip.route} (${rejectState.trip.plateNo}) manually.`
+            );
             setRejectState(null);
           }}
         />

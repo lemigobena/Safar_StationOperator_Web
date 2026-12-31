@@ -6,7 +6,7 @@ interface RejectDepartureModalProps {
   trip: TripRecord;
   failedItems: string[];
   onClose: () => void;
-  onConfirmReject: (tripId: string, reason: string) => void;
+  onConfirmReject: (tripId: string, reason: string, moveToQueue: boolean) => void;
 }
 
 export function RejectDepartureModal({
@@ -15,9 +15,8 @@ export function RejectDepartureModal({
   onClose,
   onConfirmReject,
 }: RejectDepartureModalProps) {
-  const [reason, setReason] = useState(
-    trip.rejectionReason ?? 'Expired driving license and worn rear tires'
-  );
+  const [reason, setReason] = useState(trip.rejectionReason ?? '');
+  const [moveToQueue, setMoveToQueue] = useState(trip.bookedSeats > 0);
 
   const canSubmit = reason.trim().length > 3;
 
@@ -27,10 +26,10 @@ export function RejectDepartureModal({
         <div className="modal-header">
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', color: '#64748b' }}>
-              MERCATO DISPATCH INSPECTION
+              MANUAL DISPATCH FLAG / REJECTION
             </div>
             <h2 id="reject-modal-title" className="modal-title">
-              Capability Check Failed — Reject Departure
+              Flag or Cancel Departure
             </h2>
           </div>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close modal">
@@ -51,78 +50,48 @@ export function RejectDepartureModal({
               <div className="meta-value mono">{trip.plateNo}</div>
             </div>
             <div>
-              <div className="meta-label">Driver NID</div>
-              <div className="meta-value mono">{trip.driverNid}</div>
+              <div className="meta-label">Booked Seats</div>
+              <div className="meta-value tabular">{trip.bookedSeats} passengers</div>
             </div>
           </div>
 
-          <div className="alert-blocked">
-            <BanIcon size={17} />
-            <div>
-              <strong>Departure Blocked</strong>
+          {failedItems.length > 0 && (
+            <div className="alert-blocked">
+              <BanIcon size={17} />
               <div>
-                {trip.rejectionReason ??
-                  `Driver license expired on ${trip.licenseExpiry} — Departure blocked`}
+                <strong>Reported Issue(s)</strong>
+                <div>{failedItems.join(', ')}</div>
               </div>
             </div>
-          </div>
+          )}
 
-          <div
-            style={{
-              border: '1px solid #e2e8f0',
-              borderRadius: 10,
-              padding: '12px 14px',
-              marginBottom: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <div>
-                <div style={{ fontSize: '0.83rem', fontWeight: 700 }}>
-                  {failedItems.length > 0 ? failedItems[0] : 'Brakes'}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  Air pressure &amp; rear lining inspection
-                </div>
-              </div>
-              <span className="badge badge-expired">Failed</span>
-            </div>
-
-            {!trip.licenseValid && (
-              <div
-                style={{
-                  borderTop: '1px solid #eef2f6',
-                  paddingTop: 10,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '0.83rem', fontWeight: 700 }}>License Validity</div>
-                  <div className="mono" style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                    {trip.licenseNo} &bull; Expired {trip.licenseExpiry}
-                  </div>
-                </div>
-                <span className="badge badge-expired">Expired</span>
-              </div>
-            )}
-          </div>
-
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label htmlFor="reject-reason-input">Rejection Reason (Required)</label>
+          <div className="form-group">
+            <label htmlFor="reject-reason-input">Reason for Flagging / Cancellation (Required)</label>
             <textarea
               id="reject-reason-input"
               rows={3}
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain why departure is blocked..."
+              placeholder="Enter manual reason (e.g., driver cancelled, vehicle mechanical issue)..."
             />
           </div>
+
+          {trip.bookedSeats > 0 && (
+            <label className="checklist-item" style={{ marginBottom: 0 }}>
+              <span className="checklist-item-left">
+                <input
+                  type="checkbox"
+                  checked={moveToQueue}
+                  onChange={(e) => setMoveToQueue(e.target.checked)}
+                />
+                <span>
+                  Transfer <strong>{trip.bookedSeats}</strong> booked passenger(s) to the{' '}
+                  <strong>Seat Queue</strong> for reassignment
+                </span>
+              </span>
+            </label>
+          )}
         </div>
 
         <div className="modal-footer">
@@ -133,9 +102,9 @@ export function RejectDepartureModal({
             type="button"
             className="btn btn-danger-solid"
             disabled={!canSubmit}
-            onClick={() => onConfirmReject(trip.id, reason.trim())}
+            onClick={() => onConfirmReject(trip.id, reason.trim(), moveToQueue)}
           >
-            <BanIcon size={15} /> Confirm Rejection &amp; Notify Driver
+            <BanIcon size={15} /> Confirm Flag &amp; Notify Driver
           </button>
         </div>
       </div>

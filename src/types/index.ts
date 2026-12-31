@@ -12,6 +12,30 @@ export type TripStatus =
 
 export type DriverStatus = 'Active' | 'License Expired' | 'Suspended';
 
+export type VehicleCategory =
+  | 'Level 1 Bus'
+  | 'Level 2 Bus'
+  | 'Level 3 Bus'
+  | 'Coaster / Midi-Bus'
+  | 'Minibus (HiAce)';
+
+export type QueueSource = 'Driver Cancelled' | 'No Car Available' | 'Walk-in Waitlist';
+export type QueueStatus = 'Waiting' | 'Assigned' | 'Cancelled';
+
+export interface QueueEntry {
+  id: string;
+  route: string;
+  passengerName: string;
+  phone: string;
+  seatsRequested: number;
+  source: QueueSource;
+  sourceTripId?: string;
+  note?: string;
+  status: QueueStatus;
+  assignedTripId?: string;
+  createdAt: string;
+}
+
 export interface TripRecord {
   id: string;
   route: string;
@@ -31,6 +55,7 @@ export interface TripRecord {
   walkInBookings: number;
   fareEtb: number;
   status: TripStatus;
+  flaggedByOperator?: boolean;
   approvalCode?: string;
   holdCode?: string;
   rejectionReason?: string;
@@ -76,6 +101,7 @@ export interface DriverProfile {
   licenseExpiry: string;
   routePermitExpiry: string;
   plateNo: string;
+  vehicleCategory?: VehicleCategory;
   seatCapacity: number;
   status: DriverStatus;
   settlementDueEtb: number;

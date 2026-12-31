@@ -1,7 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { SearchIcon, ShieldCheckIcon } from '../components/Icons';
+import {
+  ETHIOPIAN_VEHICLE_CATEGORIES,
+  getVehicleCategoryMeta,
+} from '../data/vehicleCategories';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { DriverProfile, DriverStatus, Language } from '../types';
+import type { DriverProfile, DriverStatus, Language, VehicleCategory } from '../types';
 
 interface DriverCheckInPageProps {
   drivers: DriverProfile[];
@@ -25,6 +29,7 @@ export function DriverCheckInPage({
   const [licenseNo, setLicenseNo] = useState('');
   const [licenseExpiry, setLicenseExpiry] = useState('');
   const [plateNo, setPlateNo] = useState('');
+  const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>('Level 1 Bus');
   const [seatCapacity, setSeatCapacity] = useState(45);
   const [routePermitExpiry, setRoutePermitExpiry] = useState('');
   const [search, setSearch] = useState('');
@@ -32,16 +37,28 @@ export function DriverCheckInPage({
   const [selectedDriver, setSelectedDriver] = useState<DriverProfile | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const selectedCategoryMeta = getVehicleCategoryMeta(vehicleCategory);
+
   const filteredDrivers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return drivers.filter((d) => {
       if (statusFilter !== 'ALL' && d.status !== statusFilter) return false;
       if (q) {
-        return `${d.name} ${d.nationalId} ${d.plateNo} ${d.licenseNo}`.toLowerCase().includes(q);
+        return `${d.name} ${d.nationalId} ${d.plateNo} ${d.licenseNo} ${d.vehicleCategory ?? ''}`
+          .toLowerCase()
+          .includes(q);
       }
       return true;
     });
   }, [drivers, search, statusFilter]);
+
+  const handleCategoryChange = (nextCategory: VehicleCategory) => {
+    setVehicleCategory(nextCategory);
+    const meta = getVehicleCategoryMeta(nextCategory);
+    if (meta) {
+      setSeatCapacity(meta.defaultSeats);
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -53,16 +70,20 @@ export function DriverCheckInPage({
       licenseExpiry,
       routePermitExpiry,
       plateNo: plateNo.trim(),
+      vehicleCategory,
       seatCapacity,
       status: 'Active',
     });
-    setNotice(`Registered ${name.trim()} (${nationalId.trim()}) successfully.`);
+    setNotice(
+      `Registered ${name.trim()} (${nationalId.trim()}) with ${vehicleCategory} (${seatCapacity} seats).`
+    );
     setNationalId('');
     setPhone('');
     setName('');
     setLicenseNo('');
     setLicenseExpiry('');
     setPlateNo('');
+    setVehicleCategory('Level 1 Bus');
     setSeatCapacity(45);
     setRoutePermitExpiry('');
   };
@@ -155,6 +176,27 @@ export function DriverCheckInPage({
             </div>
           </div>
 
+          <div className="form-group">
+            <label htmlFor="d-category">Vehicle Category (Ethiopian Intercity)</label>
+            <select
+              id="d-category"
+              value={vehicleCategory}
+              onChange={(e) => handleCategoryChange(e.target.value as VehicleCategory)}
+            >
+              {ETHIOPIAN_VEHICLE_CATEGORIES.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+            {selectedCategoryMeta && (
+              <span style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                {selectedCategoryMeta.typicalModels} &bull; {selectedCategoryMeta.minSeats}–
+                {selectedCategoryMeta.maxSeats} seats &bull; {selectedCategoryMeta.scope}
+              </span>
+            )}
+          </div>
+
           <div className="form-grid-2">
             <div className="form-group">
               <label htmlFor="d-plate">Vehicle Plate</label>
@@ -167,12 +209,15 @@ export function DriverCheckInPage({
               />
             </div>
             <div className="form-group">
-              <label htmlFor="d-cap">Seat Capacity (4–65)</label>
+              <label htmlFor="d-cap">
+                Seat Capacity ({selectedCategoryMeta?.minSeats ?? 4}–
+                {selectedCategoryMeta?.maxSeats ?? 65})
+              </label>
               <input
                 id="d-cap"
                 type="number"
-                min={4}
-                max={65}
+                min={selectedCategoryMeta?.minSeats ?? 4}
+                max={selectedCategoryMeta?.maxSeats ?? 65}
                 required
                 value={seatCapacity}
                 onChange={(e) => setSeatCapacity(Number(e.target.value))}
@@ -240,7 +285,7 @@ export function DriverCheckInPage({
                 <tr>
                   <th>Driver &amp; NID</th>
                   <th>License &amp; Expiry</th>
-                  <th>Plate &amp; Capacity</th>
+                  <th>Vehicle &amp; Type</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
@@ -281,7 +326,10 @@ export function DriverCheckInPage({
                           <div className="mono" style={{ fontWeight: 600 }}>
                             {d.plateNo}
                           </div>
-                          <div className="cell-sub">{d.seatCapacity} seats</div>
+                          <div className="cell-sub">
+                            {d.vehicleCategory ? `${d.vehicleCategory} • ` : ''}
+                            {d.seatCapacity} seats
+                          </div>
                         </td>
                         <td>
                           <span className={`badge ${badgeCls}`}>{d.status}</span>
@@ -346,8 +394,11 @@ export function DriverCheckInPage({
                   <div className="meta-value mono">{selectedDriver.plateNo}</div>
                 </div>
                 <div>
-                  <div className="meta-label">Capacity</div>
-                  <div className="meta-value">{selectedDriver.seatCapacity} seats</div>
+                  <div className="meta-label">Category &amp; Capacity</div>
+                  <div className="meta-value">
+                    {selectedDriver.vehicleCategory ? `${selectedDriver.vehicleCategory} • ` : ''}
+                    {selectedDriver.seatCapacity} seats
+                  </div>
                 </div>
               </div>
             </div>

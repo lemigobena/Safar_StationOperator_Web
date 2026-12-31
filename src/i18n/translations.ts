@@ -9,6 +9,7 @@ export interface Translations {
     dashboard: string;
     trips: string;
     ticketing: string;
+    queue: string;
     drivers: string;
     settlements: string;
   };
@@ -114,6 +115,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dashboard: 'Dashboard',
       trips: 'Trips & APR',
       ticketing: 'Walk-in Seats',
+      queue: 'Seat Queue',
       drivers: 'Driver NID',
       settlements: 'Settlements',
     },
@@ -218,6 +220,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dashboard: 'ዳሽቦርድ',
       trips: 'ጉዞዎች እና APR',
       ticketing: 'የወክ-ኢን ወንበሮች',
+      queue: 'የወንበር ወረፋ',
       drivers: 'የሹፌር NID',
       settlements: 'ሂሳብ ማወራረጃ',
     },
@@ -321,6 +324,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dashboard: 'Daashboordii',
       trips: 'Imala & APR',
       ticketing: 'Teessoo Walk-in',
+      queue: 'Tarree Teessoo',
       drivers: 'NID Konkolaachisaa',
       settlements: 'Kaffaltii',
     },

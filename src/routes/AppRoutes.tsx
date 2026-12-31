@@ -18,16 +18,24 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { DashboardPage } from '../pages/DashboardPage';
 import { DriverCheckInPage } from '../pages/DriverCheckInPage';
 import { LoginPage } from '../pages/LoginPage';
+import { SeatQueuePage } from '../pages/SeatQueuePage';
 import { SettlementsPage } from '../pages/SettlementsPage';
 import { TicketingPage } from '../pages/TicketingPage';
 import { TripsPage } from '../pages/TripsPage';
-import type { DriverProfile, DriverStatus, Language, TripRecord } from '../types';
+import type {
+  DriverProfile,
+  DriverStatus,
+  Language,
+  QueueEntry,
+  TripRecord,
+} from '../types';
 
 export function AppRoutes() {
   const [user, setUser] = useState<StoredOperatorUser | null>(() => getStoredUser());
   const [lang, setLang] = useState<Language>('EN');
   const [trips, setTrips] = useState<TripRecord[]>(INITIAL_TRIPS);
   const [drivers, setDrivers] = useState<DriverProfile[]>(INITIAL_DRIVERS);
+  const [queue, setQueue] = useState<QueueEntry[]>([]);
 
   const hydrateFromApi = useCallback(async () => {
     if (!getAuthToken()) return;
@@ -81,13 +89,17 @@ export function AppRoutes() {
   const pendingAprCount = trips.filter(
     (tr) => tr.status === 'Pending' || tr.status === 'Announced'
   ).length;
+  const waitingQueueCount = queue.filter((q) => q.status === 'Waiting').length;
 
   const handleApprove = (
     tripId: string,
     passed: boolean,
     reason?: string,
-    approvalCode?: string
+    approvalCode?: string,
+    moveToQueue = false
   ) => {
+    const targetTrip = trips.find((tr) => tr.id === tripId);
+
     if (getAuthToken()) {
       void decideApprovalApi({
         tripId,
@@ -101,6 +113,7 @@ export function AppRoutes() {
                 ? {
                     ...tr,
                     status: res.decision === 'Approved' ? 'Approved' : 'Flagged',
+                    flaggedByOperator: res.decision === 'Rejected',
                     approvalCode: res.decision === 'Approved' ? res.approvalCode : undefined,
                     holdCode: res.decision === 'Rejected' ? res.approvalCode : undefined,
                     rejectionReason: res.reason,
@@ -120,6 +133,7 @@ export function AppRoutes() {
           ? {
               ...tr,
               status: passed ? 'Approved' : 'Flagged',
+              flaggedByOperator: !passed,
               approvalCode: passed
                 ? approvalCode ?? `APR-2026-${Math.floor(1000 + Math.random() * 9000)}`
                 : undefined,
@@ -130,6 +144,22 @@ export function AppRoutes() {
           : tr
       )
     );
+
+    if (!passed && moveToQueue && targetTrip && targetTrip.bookedSeats > 0) {
+      const entry: QueueEntry = {
+        id: `q-${Date.now()}`,
+        route: targetTrip.route,
+        passengerName: `Affected passengers (${targetTrip.plateNo})`,
+        phone: 'See trip manifest',
+        seatsRequested: targetTrip.bookedSeats,
+        source: 'Driver Cancelled',
+        sourceTripId: targetTrip.id,
+        ...(reason ? { note: reason } : {}),
+        status: 'Waiting',
+        createdAt: new Date().toISOString(),
+      };
+      setQueue((prev) => [entry, ...prev]);
+    }
   };
 
   const handleMarkDeparted = (tripId: string) => {
@@ -149,6 +179,35 @@ export function AppRoutes() {
             }
           : tr
       )
+    );
+  };
+
+  const handleAddToQueue = (entry: Omit<QueueEntry, 'id' | 'status' | 'createdAt'>) => {
+    setQueue((prev) => [
+      {
+        ...entry,
+        id: `q-${Date.now()}`,
+        status: 'Waiting',
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleAssignQueueEntry = (entryId: string, tripId: string) => {
+    const entry = queue.find((item) => item.id === entryId);
+    if (!entry) return;
+    setQueue((prev) =>
+      prev.map((item) =>
+        item.id === entryId ? { ...item, status: 'Assigned', assignedTripId: tripId } : item
+      )
+    );
+    handleBookWalkIn(tripId, entry.seatsRequested);
+  };
+
+  const handleCancelQueueEntry = (entryId: string) => {
+    setQueue((prev) =>
+      prev.map((item) => (item.id === entryId ? { ...item, status: 'Cancelled' } : item))
     );
   };
 
@@ -255,6 +314,7 @@ export function AppRoutes() {
                 stationName={user?.station ?? 'Mercato Station'}
                 lang={lang}
                 pendingCount={pendingAprCount}
+                waitingQueueCount={waitingQueueCount}
                 onLangChange={setLang}
                 onLogout={handleLogout}
               />
@@ -289,6 +349,18 @@ export function AppRoutes() {
           <Route
             path="ticketing"
             element={<TicketingPage trips={trips} lang={lang} onBookWalkIn={handleBookWalkIn} />}
+          />
+          <Route
+            path="queue"
+            element={
+              <SeatQueuePage
+                queue={queue}
+                trips={trips}
+                onAddToQueue={handleAddToQueue}
+                onAssignEntry={handleAssignQueueEntry}
+                onCancelEntry={handleCancelQueueEntry}
+              />
+            }
           />
           <Route
             path="drivers"
